@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Planty Plant — Botanical Mist</title>
+<meta name="description" content="Planty Plant — a botanical mist crafted from nature. Grown with patience. Blended with care.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Prompt:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#060f0a;
+    --ink:#f0eadb;         /* warm cream */
+    --ink-dim:#a8a494;
+    --gold:#c9a86a;
+    --gold-dim:rgba(201,168,106,.35);
+    --hairline:rgba(201,168,106,.22);
+    --green:#7ec89a;
+    --serif:'Cormorant Garamond',Georgia,serif;
+    --sans:'Prompt',system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--sans);font-weight:300;
+    background:var(--bg);color:var(--ink);
+    overflow-x:hidden;
+  }
+  #scene{position:fixed;inset:0;z-index:0;display:block;touch-action:pan-y}
+
+  /* film look */
+  #vignette{
+    position:fixed;inset:0;z-index:5;pointer-events:none;
+    background:radial-gradient(ellipse at center,transparent 55%,rgba(2,6,4,.75) 100%);
+  }
+  #grain{
+    position:fixed;inset:-50%;width:200%;height:200%;z-index:80;pointer-events:none;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:grain 8s steps(10) infinite;
+  }
+  @keyframes grain{
+    0%,100%{transform:translate(0,0)}10%{transform:translate(-3%,2%)}30%{transform:translate(2%,-3%)}
+    50%{transform:translate(-2%,-2%)}70%{transform:translate(3%,2%)}90%{transform:translate(-1%,3%)}
+  }
+
+  /* ---------- loader ---------- */
+  #loader{
+    position:fixed;inset:0;z-index:100;background:var(--bg);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+    transition:opacity 1.4s ease;
+  }
+  #loader.done{opacity:0;pointer-events:none}
+  #loader .mark{
+    font-family:var(--serif);font-size:30px;letter-spacing:.5em;text-indent:.5em;color:var(--ink);
+    animation:breathe 2.6s ease-in-out infinite;
+  }
+  #loader .rule{width:1px;height:56px;background:linear-gradient(var(--gold),transparent)}
+  #loader p{color:var(--ink-dim);letter-spacing:.4em;text-indent:.4em;font-size:10px;text-transform:uppercase}
+  @keyframes breathe{0%,100%{opacity:.5}50%{opacity:1}}
+
+  /* ---------- header ---------- */
+  header{
+    position:fixed;top:0;left:0;right:0;z-index:30;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:20px clamp(18px,4vw,48px);
+    background:linear-gradient(rgba(6,15,10,.8),rgba(6,15,10,0));
+  }
+  .logo{
+    font-family:var(--serif);font-size:17px;letter-spacing:.34em;text-indent:.34em;
+    color:var(--ink);text-decoration:none;white-space:nowrap;
+  }
+  .hdr-actions{display:flex;gap:22px;align-items:center}
+  .hdr-link{
+    background:none;border:none;font-family:var(--sans);font-weight:300;font-size:12px;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--ink-dim);cursor:pointer;
+    padding:6px 0;border-bottom:1px solid transparent;transition:color .3s,border-color .3s;
+  }
+  .hdr-link:hover{color:var(--ink);border-color:var(--gold-dim)}
+  #cart-btn{position:relative}
+  #cart-count{
+    position:absolute;top:-9px;right:-15px;min-width:17px;height:17px;border-radius:999px;
+    background:var(--gold);color:#141007;font-size:10px;font-weight:500;
+    display:flex;align-items:center;justify-content:center;padding:0 4px;letter-spacing:0;
+  }
+  #cart-count.hide{display:none}
+
+  /* ---------- chapter rail ---------- */
+  #rail{
+    position:fixed;right:clamp(12px,3vw,36px);top:50%;transform:translateY(-50%);
+    z-index:20;display:flex;flex-direction:column;gap:22px;
+  }
+  #rail a{
+    display:flex;align-items:center;gap:10px;text-decoration:none;
+    color:var(--ink-dim);transition:color .4s;
+  }
+  #rail .dot{
+    width:5px;height:5px;border-radius:999px;background:var(--ink-dim);
+    transition:background .4s,transform .4s;
+  }
+  #rail .no{font-size:10px;letter-spacing:.2em;font-weight:300}
+  #rail a.on{color:var(--gold)}
+  #rail a.on .dot{background:var(--gold);transform:scale(1.7)}
+  @media (max-width:768px){ #rail .no{display:none} }
+
+  /* ---------- chapters ---------- */
+  main{position:relative;z-index:10}
+  section{
+    min-height:100vh;display:flex;align-items:center;
+    padding:110px clamp(20px,7vw,110px);
+    pointer-events:none;
+  }
+  .block{pointer-events:auto;max-width:560px}
+  .block.reveal{opacity:0;transform:translateY(34px);transition:opacity 1.3s ease,transform 1.3s ease}
+  .block.reveal.in{opacity:1;transform:none}
+
+  .kicker{
+    font-size:10px;letter-spacing:.42em;text-transform:uppercase;color:var(--gold);
+    display:flex;align-items:center;gap:16px;margin-bottom:26px;
+  }
+  .kicker::after{content:"";height:1px;width:56px;background:var(--gold-dim)}
+  .display{
+    font-family:var(--serif);font-weight:500;
+    font-size:clamp(44px,9vw,96px);line-height:1.02;letter-spacing:.06em;
+  }
+  .display .em{display:block;font-style:italic;font-weight:400;color:var(--gold)}
+  h2{
+    font-family:var(--serif);font-weight:500;letter-spacing:.04em;
+    font-size:clamp(32px,5vw,52px);line-height:1.15;
+  }
+  .tagline{
+    font-family:var(--serif);font-style:italic;font-weight:400;
+    font-size:clamp(17px,2.6vw,22px);color:var(--ink);opacity:.9;
+    margin-top:22px;line-height:1.6;
+  }
+  .body{
+    color:var(--ink-dim);font-size:clamp(13px,1.9vw,15px);line-height:2;
+    margin-top:18px;font-weight:300;letter-spacing:.02em;
+  }
+  .rule{width:56px;height:1px;background:var(--gold-dim);margin:26px 0}
+
+  .scroll-hint{
+    margin-top:52px;color:var(--ink-dim);font-size:10px;letter-spacing:.36em;text-transform:uppercase;
+    display:flex;flex-direction:column;gap:14px;align-items:flex-start;
+  }
+  .scroll-hint::after{
+    content:"";width:1px;height:52px;margin-left:2px;
+    background:linear-gradient(var(--gold),transparent);
+    animation:drip 2.2s ease-in-out infinite;
+  }
+  @keyframes drip{0%{transform:scaleY(.15);transform-origin:top;opacity:1}70%{transform:scaleY(1)}100%{opacity:0}}
+
+  #ch-hero{align-items:flex-end;padding-bottom:11vh}
+  #ch-origin{justify-content:flex-end}
+  #ch-craft{justify-content:flex-start}
+  #ch-ritual{justify-content:flex-end}
+  #ch-shop{justify-content:center}
+
+  /* craft list */
+  .craft-item{display:flex;gap:22px;padding:22px 0;border-bottom:1px solid var(--hairline)}
+  .craft-item:last-child{border-bottom:none}
+  .craft-item .rn{
+    font-family:var(--serif);font-style:italic;font-size:20px;color:var(--gold);
+    flex:0 0 34px;padding-top:2px;
+  }
+  .craft-item h3{font-family:var(--sans);font-weight:400;font-size:15px;letter-spacing:.08em}
+  .craft-item p{color:var(--ink-dim);font-size:13px;line-height:1.9;margin-top:6px}
+
+  /* ritual steps */
+  .steps{margin-top:8px}
+  .step{display:flex;gap:22px;align-items:baseline;padding:20px 0;border-bottom:1px solid var(--hairline)}
+  .step:last-child{border-bottom:none}
+  .step .n{font-family:var(--serif);font-style:italic;font-size:26px;color:var(--gold);flex:0 0 34px}
+  .step p{font-size:14px;letter-spacing:.03em;line-height:1.8}
+
+  /* shop */
+  #ch-shop .block{text-align:center;max-width:480px}
+  #ch-shop .kicker{justify-content:center}
+  #ch-shop .kicker::before{content:"";height:1px;width:56px;background:var(--gold-dim)}
+  .price{
+    font-family:var(--serif);font-size:clamp(34px,5vw,44px);color:var(--gold);
+    margin-top:26px;letter-spacing:.04em;
+  }
+  .size{color:var(--ink-dim);font-size:11px;letter-spacing:.3em;text-transform:uppercase;margin-top:6px}
+  .qty-row{display:flex;justify-content:center;margin-top:30px}
+  .qty{display:flex;align-items:center;border:1px solid var(--hairline)}
+  .qty button{
+    width:46px;height:46px;background:transparent;border:none;color:var(--ink);
+    font-size:19px;cursor:pointer;font-family:var(--sans);font-weight:200;transition:color .3s;
+  }
+  .qty button:hover{color:var(--gold)}
+  .qty span{min-width:52px;text-align:center;font-weight:300;font-size:15px;border-left:1px solid var(--hairline);border-right:1px solid var(--hairline);line-height:46px;height:46px}
+
+  .cta-row{display:flex;gap:14px;margin-top:26px;flex-wrap:wrap;justify-content:center}
+  .btn{
+    font-family:var(--sans);font-weight:300;font-size:12px;letter-spacing:.28em;text-transform:uppercase;
+    cursor:pointer;padding:16px 34px;text-indent:.28em;
+    background:transparent;color:var(--ink);border:1px solid var(--gold-dim);
+    transition:background .35s,color .35s,border-color .35s;
+  }
+  .btn:hover{border-color:var(--gold)}
+  .btn-primary{background:var(--gold);border-color:var(--gold);color:#141007;font-weight:400}
+  .btn-primary:hover{background:#d9bb82}
+  .btn[disabled]{opacity:.35;cursor:not-allowed}
+
+  footer{
+    position:relative;z-index:10;text-align:center;color:var(--ink-dim);
+    font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:40px 20px;
+  }
+
+  /* ---------- drawer & modal ---------- */
+  #overlay{
+    position:fixed;inset:0;z-index:40;background:rgba(2,6,4,.72);
+    opacity:0;pointer-events:none;transition:opacity .45s;
+  }
+  #overlay.show{opacity:1;pointer-events:auto}
+  #drawer{
+    position:fixed;top:0;right:0;bottom:0;z-index:50;width:min(410px,94vw);
+    background:#081209;border-left:1px solid var(--hairline);
+    transform:translateX(105%);transition:transform .5s cubic-bezier(.2,.8,.2,1);
+    display:flex;flex-direction:column;padding:30px 28px;
+  }
+  #drawer.show{transform:none}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .panel-head h3{font-family:var(--serif);font-weight:500;font-size:24px;letter-spacing:.06em}
+  .panel-head + .rule{margin:16px 0}
+  .x{background:none;border:none;color:var(--ink-dim);font-size:26px;cursor:pointer;line-height:1;font-weight:200}
+  .x:hover{color:var(--ink)}
+  #cart-lines{flex:1;overflow-y:auto}
+  .line{display:flex;gap:16px;align-items:center;padding:18px 0;border-bottom:1px solid var(--hairline)}
+  .thumb{
+    flex:0 0 52px;height:64px;border:1px solid var(--hairline);
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--serif);font-style:italic;color:var(--gold);font-size:18px;
+  }
+  .line .info{flex:1}
+  .line .info b{font-size:13px;font-weight:400;letter-spacing:.06em;display:block}
+  .line .info small{color:var(--ink-dim);font-size:11px;letter-spacing:.08em}
+  .line .qty{transform:scale(.82);transform-origin:right center}
+  #cart-empty{color:var(--ink-dim);text-align:center;margin-top:48px;font-size:12px;letter-spacing:.2em}
+  .drawer-foot{border-top:1px solid var(--hairline);padding-top:20px;margin-top:12px}
+  .total-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px}
+  .total-row span{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--ink-dim)}
+  .total-row b{font-family:var(--serif);font-size:26px;color:var(--gold);font-weight:500}
+  .drawer-foot .btn{width:100%}
+
+  #modal{
+    position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+    padding:18px;opacity:0;pointer-events:none;transition:opacity .4s;background:rgba(2,6,4,.8);
+  }
+  #modal.show{opacity:1;pointer-events:auto}
+  .modal-box{
+    width:min(470px,100%);max-height:90vh;overflow-y:auto;
+    background:#081209;border:1px solid var(--hairline);padding:32px;
+  }
+  .summary{
+    border:1px solid var(--hairline);padding:16px 18px;margin:20px 0;
+    font-size:13px;display:flex;justify-content:space-between;align-items:baseline;letter-spacing:.04em;
+  }
+  .summary b{font-family:var(--serif);font-size:20px;color:var(--gold);font-weight:500}
+  label{display:block;font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--ink-dim);margin:16px 0 8px}
+  input,textarea{
+    width:100%;background:transparent;border:1px solid var(--hairline);
+    color:var(--ink);font-family:var(--sans);font-weight:300;font-size:15px;padding:12px 14px;outline:none;
+    transition:border-color .3s;
+  }
+  input:focus,textarea:focus{border-color:var(--gold)}
+  textarea{resize:vertical;min-height:72px}
+  .notice{
+    margin-top:18px;font-size:12px;line-height:1.9;color:#d9c9a0;letter-spacing:.03em;
+    border:1px solid var(--gold-dim);padding:13px 16px;
+  }
+  .modal-actions{display:flex;flex-direction:column;gap:12px;margin-top:22px}
+
+  @media (max-width:768px){
+    section{padding:96px 22px;align-items:flex-end}
+    #ch-origin,#ch-craft,#ch-ritual,#ch-shop{justify-content:center}
+    .block{max-width:100%}
+    .hdr-link{font-size:11px;letter-spacing:.16em}
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<div id="loader">
+  <div class="mark">PLANTY PLANT</div>
+  <div class="rule"></div>
+  <p data-i18n="loader">สเปรย์พฤกษาจากธรรมชาติ</p>
+</div>
+
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+<div id="grain"></div>
+
+<header>
+  <a class="logo" href="#ch-hero">PLANTY PLANT</a>
+  <div class="hdr-actions">
+    <button class="hdr-link" id="lang-btn">EN</button>
+    <button class="hdr-link" id="cart-btn" data-i18n="nav.cart">ตะกร้า <span id="cart-count" class="hide">0</span></button>
+  </div>
+</header>
+
+<nav id="rail" aria-label="chapters">
+  <a href="#ch-hero"   class="on"><span class="no">00</span><span class="dot"></span></a>
+  <a href="#ch-origin"><span class="no">01</span><span class="dot"></span></a>
+  <a href="#ch-craft"><span class="no">02</span><span class="dot"></span></a>
+  <a href="#ch-ritual"><span class="no">03</span><span class="dot"></span></a>
+  <a href="#ch-shop"><span class="no">04</span><span class="dot"></span></a>
+</nav>
+
+<main>
+  <section id="ch-hero">
+    <div class="block">
+      <div class="kicker" data-i18n="hero.kicker">TWD BOTANICALS</div>
+      <div class="display">PLANTY<span class="em">Plant</span></div>
+      <p class="tagline" data-i18n="hero.tagline">ปลูกด้วยความใส่ใจ ปรุงด้วยความประณีต — ทีละขวด</p>
+      <div class="scroll-hint" data-i18n="hero.scroll">เลื่อนเพื่อเริ่มเรื่องราว</div>
+    </div>
+  </section>
+
+  <section id="ch-origin">
+    <div class="block reveal">
+      <div class="kicker" data-i18n="origin.kicker">บทที่ 01 — ต้นกำเนิด</div>
+      <h2 data-i18n="origin.title">เกิดจากพงไพร</h2>
+      <div class="rule"></div>
+      <p class="body" data-i18n="origin.body">กลั่นจากพฤกษานานาพรรณ — สะเดา ตะไคร้หอม และน้ำมันพืชอ่อนโยน คัดสรรทีละอย่างด้วยมือ ไม่มีสารเคมีรุนแรง มีเพียงสิ่งที่ธรรมชาติตั้งใจมอบให้</p>
+    </div>
+  </section>
+
+  <section id="ch-craft">
+    <div class="block reveal">
+      <div class="kicker" data-i18n="craft.kicker">บทที่ 02 — ความพิถีพิถัน</div>
+      <h2 data-i18n="craft.title">ความใส่ใจในทุกละออง</h2>
+      <div class="rule"></div>
+      <div class="craft-item"><div class="rn">I</div><div>
+        <h3 data-i18n="craft.f1.t">ใบเขียวเงางาม</h3>
+        <p data-i18n="craft.f1.b">บำรุงผิวใบให้เงาสวยเป็นธรรมชาติ โดยไม่เคลือบสารสังเคราะห์ใด ๆ</p>
+      </div></div>
+      <div class="craft-item"><div class="rn">II</div><div>
+        <h3 data-i18n="craft.f2.t">ไล่แมลงตามวิถีธรรมชาติ</h3>
+        <p data-i18n="craft.f2.b">กลิ่นสมุนไพรช่วยไล่เพลี้ย ไร และแมลงศัตรูพืช โดยไม่ทำร้ายต้นไม้</p>
+      </div></div>
+      <div class="craft-item"><div class="rn">III</div><div>
+        <h3 data-i18n="craft.f3.t">อ่อนโยน ปลอดภัย</h3>
+        <p data-i18n="craft.f3.b">ใช้ได้ทั้งไม้ในบ้านและนอกบ้าน ปลอดภัยต่อเด็กและสัตว์เลี้ยง</p>
+      </div></div>
+    </div>
+  </section>
+
+  <section id="ch-ritual">
+    <div class="block reveal">
+      <div class="kicker" data-i18n="ritual.kicker">บทที่ 03 — พิธีกรรม</div>
+      <h2 data-i18n="ritual.title">พิธีกรรมเพื่อต้นไม้ของคุณ</h2>
+      <div class="rule"></div>
+      <div class="steps">
+        <div class="step"><div class="n">i</div><p data-i18n="ritual.s1">เขย่าขวดเบา ๆ ก่อนใช้ทุกครั้ง</p></div>
+        <div class="step"><div class="n">ii</div><p data-i18n="ritual.s2">ฉีดพ่นให้ทั่วใบ ห่างประมาณ 20 เซนติเมตร</p></div>
+        <div class="step"><div class="n">iii</div><p data-i18n="ritual.s3">สัปดาห์ละสองครั้ง — แล้วปล่อยให้ธรรมชาติทำงาน</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ch-shop">
+    <div class="block reveal">
+      <div class="kicker" data-i18n="shop.kicker">บทที่ 04 — คอลเลกชัน</div>
+      <h2 data-i18n="shop.title">พาธรรมชาติกลับบ้าน</h2>
+      <p class="tagline" data-i18n="shop.sub">Planty Plant Botanical Mist</p>
+      <div class="price">฿290</div>
+      <div class="size" data-i18n="shop.size">ขนาด 250 มล.</div>
+      <div class="qty-row">
+        <div class="qty">
+          <button id="qty-minus" aria-label="decrease">−</button>
+          <span id="qty-val">1</span>
+          <button id="qty-plus" aria-label="increase">+</button>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button class="btn btn-primary" id="add-cart" data-i18n="shop.add">ใส่ตะกร้า</button>
+        <button class="btn" id="buy-now" data-i18n="shop.now">ซื้อเลย</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>© 2026 Planty Plant · TWD Botanicals</footer>
+
+<div id="overlay"></div>
+
+<aside id="drawer" aria-label="cart">
+  <div class="panel-head">
+    <h3 data-i18n="cart.title">ตะกร้าของคุณ</h3>
+    <button class="x" id="drawer-close">×</button>
+  </div>
+  <div class="rule" style="width:100%"></div>
+  <div id="cart-lines"></div>
+  <p id="cart-empty" data-i18n="cart.empty">ยังไม่มีสินค้าในตะกร้า</p>
+  <div class="drawer-foot">
+    <div class="total-row"><span data-i18n="cart.total">รวม</span><b id="cart-total">฿0</b></div>
+    <button class="btn btn-primary" id="checkout-btn" data-i18n="cart.checkout">ชำระเงิน</button>
+  </div>
+</aside>
+
+<div id="modal">
+  <div class="modal-box">
+    <div class="panel-head">
+      <h3 data-i18n="co.title">สั่งซื้อ</h3>
+      <button class="x" id="modal-close">×</button>
+    </div>
+    <div class="summary"><span id="co-items"></span><b id="co-total"></b></div>
+    <label data-i18n="co.name">ชื่อ-นามสกุล</label>
+    <input id="co-name" autocomplete="name">
+    <label data-i18n="co.phone">เบอร์โทร</label>
+    <input id="co-phone" inputmode="tel" autocomplete="tel">
+    <label data-i18n="co.addr">ที่อยู่จัดส่ง</label>
+    <textarea id="co-addr" autocomplete="street-address"></textarea>
+    <div class="notice" id="pay-notice" data-i18n="co.notice">ระบบชำระเงินออนไลน์กำลังติดตั้ง — ระหว่างนี้สั่งซื้อผ่าน LINE ได้เลย</div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="pay-btn" data-i18n="co.pay">ชำระเงินออนไลน์</button>
+      <button class="btn" id="line-btn" data-i18n="co.line">สั่งผ่าน LINE</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ============================================================
+   CONFIG — edit these when real details are ready
+   ============================================================ */
+const PRICE        = 290;   // ฿ per bottle
+const PAYMENT_LINK = '';    // paste Stripe Payment Link / Omise link here to enable online payment
+const LINE_OA_ID   = '';    // e.g. '@plantyplant' — enables "order via LINE" button
+
+/* ============================================================
+   i18n
+   ============================================================ */
+const I18N = {
+  th: {
+    'loader':'สเปรย์พฤกษาจากธรรมชาติ',
+    'nav.cart':'ตะกร้า',
+    'hero.kicker':'TWD BOTANICALS',
+    'hero.tagline':'ปลูกด้วยความใส่ใจ ปรุงด้วยความประณีต — ทีละขวด',
+    'hero.scroll':'เลื่อนเพื่อเริ่มเรื่องราว',
+    'origin.kicker':'บทที่ 01 — ต้นกำเนิด','origin.title':'เกิดจากพงไพร',
+    'origin.body':'กลั่นจากพฤกษานานาพรรณ — สะเดา ตะไคร้หอม และน้ำมันพืชอ่อนโยน คัดสรรทีละอย่างด้วยมือ ไม่มีสารเคมีรุนแรง มีเพียงสิ่งที่ธรรมชาติตั้งใจมอบให้',
+    'craft.kicker':'บทที่ 02 — ความพิถีพิถัน','craft.title':'ความใส่ใจในทุกละออง',
+    'craft.f1.t':'ใบเขียวเงางาม','craft.f1.b':'บำรุงผิวใบให้เงาสวยเป็นธรรมชาติ โดยไม่เคลือบสารสังเคราะห์ใด ๆ',
+    'craft.f2.t':'ไล่แมลงตามวิถีธรรมชาติ','craft.f2.b':'กลิ่นสมุนไพรช่วยไล่เพลี้ย ไร และแมลงศัตรูพืช โดยไม่ทำร้ายต้นไม้',
+    'craft.f3.t':'อ่อนโยน ปลอดภัย','craft.f3.b':'ใช้ได้ทั้งไม้ในบ้านและนอกบ้าน ปลอดภัยต่อเด็กและสัตว์เลี้ยง',
+    'ritual.kicker':'บทที่ 03 — พิธีกรรม','ritual.title':'พิธีกรรมเพื่อต้นไม้ของคุณ',
+    'ritual.s1':'เขย่าขวดเบา ๆ ก่อนใช้ทุกครั้ง',
+    'ritual.s2':'ฉีดพ่นให้ทั่วใบ ห่างประมาณ 20 เซนติเมตร',
+    'ritual.s3':'สัปดาห์ละสองครั้ง — แล้วปล่อยให้ธรรมชาติทำงาน',
+    'shop.kicker':'บทที่ 04 — คอลเลกชัน','shop.title':'พาธรรมชาติกลับบ้าน',
+    'shop.sub':'Planty Plant Botanical Mist',
+    'shop.size':'ขนาด 250 มล.','shop.add':'ใส่ตะกร้า','shop.now':'ซื้อเลย',
+    'cart.title':'ตะกร้าของคุณ','cart.empty':'ยังไม่มีสินค้าในตะกร้า','cart.total':'รวม','cart.checkout':'ชำระเงิน',
+    'co.title':'สั่งซื้อ','co.name':'ชื่อ-นามสกุล','co.phone':'เบอร์โทร','co.addr':'ที่อยู่จัดส่ง',
+    'co.notice':'ระบบชำระเงินออนไลน์กำลังติดตั้ง — ระหว่างนี้สั่งซื้อผ่าน LINE ได้เลย',
+    'co.pay':'ชำระเงินออนไลน์','co.line':'สั่งผ่าน LINE',
+    'co.items':(n)=>`Botanical Mist × ${n} ขวด`,
+    'co.lineMsg':(n,total,name,phone,addr)=>`สวัสดีค่ะ ต้องการสั่งซื้อ Planty Plant Botanical Mist\nจำนวน: ${n} ขวด\nยอดรวม: ฿${total}\nชื่อ: ${name}\nโทร: ${phone}\nที่อยู่: ${addr}`,
+    'co.fill':'กรุณากรอกชื่อและเบอร์โทรก่อนนะคะ',
+  },
+  en: {
+    'loader':'A BOTANICAL MIST FROM NATURE',
+    'nav.cart':'Cart',
+    'hero.kicker':'TWD BOTANICALS',
+    'hero.tagline':'Grown with patience. Blended with care. One bottle at a time.',
+    'hero.scroll':'Scroll to begin',
+    'origin.kicker':'Chapter 01 — Origin','origin.title':'Born from the forest',
+    'origin.body':'Distilled from botanicals — neem, citronella and gentle plant oils, each selected by hand. No harsh chemicals. Only what nature intended.',
+    'craft.kicker':'Chapter 02 — The Craft','craft.title':'Care in every drop',
+    'craft.f1.t':'Glossy, healthy leaves','craft.f1.b':'Nourishes the leaf surface for a natural shine — no synthetic coating.',
+    'craft.f2.t':'Repels pests, naturally','craft.f2.b':'Herbal aromatics keep aphids, mites and pests away without harming your plants.',
+    'craft.f3.t':'Gentle & safe','craft.f3.b':'For indoor and outdoor plants alike — safe around children and pets.',
+    'ritual.kicker':'Chapter 03 — The Ritual','ritual.title':'A ritual for your plants',
+    'ritual.s1':'Shake gently before each use',
+    'ritual.s2':'Mist evenly over the leaves, from about 20 cm',
+    'ritual.s3':'Twice a week — then let nature do the rest',
+    'shop.kicker':'Chapter 04 — The Collection','shop.title':'Bring nature home',
+    'shop.sub':'Planty Plant Botanical Mist',
+    'shop.size':'250 ml','shop.add':'Add to cart','shop.now':'Buy now',
+    'cart.title':'Your cart','cart.empty':'Your cart is empty','cart.total':'Total','cart.checkout':'Checkout',
+    'co.title':'Checkout','co.name':'Full name','co.phone':'Phone','co.addr':'Shipping address',
+    'co.notice':'Online payment is being set up — meanwhile you can order via LINE.',
+    'co.pay':'Pay online','co.line':'Order via LINE',
+    'co.items':(n)=>`Botanical Mist × ${n} bottle${n>1?'s':''}`,
+    'co.lineMsg':(n,total,name,phone,addr)=>`Hello! I'd like to order Planty Plant Botanical Mist\nQty: ${n}\nTotal: ฿${total}\nName: ${name}\nPhone: ${phone}\nAddress: ${addr}`,
+    'co.fill':'Please fill in your name and phone first.',
+  }
+};
+let lang = localStorage.getItem('pp-lang') || 'th';
+const t = (k)=>I18N[lang][k];
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const v = t(el.dataset.i18n);
+    if (typeof v !== 'string') return;
+    if (el.id === 'cart-btn') { el.childNodes[0].textContent = v + ' '; return; }
+    el.textContent = v;
+  });
+  document.getElementById('lang-btn').textContent = lang === 'th' ? 'EN' : 'ไทย';
+  renderCart();
+}
+document.getElementById('lang-btn').addEventListener('click', ()=>{
+  lang = lang === 'th' ? 'en' : 'th';
+  localStorage.setItem('pp-lang', lang);
+  applyLang();
+});
+
+/* ============================================================
+   Cart
+   ============================================================ */
+let cart = 0;
+try { cart = Math.max(0, parseInt(localStorage.getItem('pp-cart')) || 0); } catch(e){}
+let qty = 1;
+
+const $ = (id)=>document.getElementById(id);
+const overlay = $('overlay'), drawer = $('drawer'), modal = $('modal');
+
+function saveCart(){ localStorage.setItem('pp-cart', String(cart)); }
+function renderCart(){
+  const badge = $('cart-count');
+  badge.textContent = cart;
+  badge.classList.toggle('hide', cart === 0);
+  const lines = $('cart-lines');
+  if (cart === 0) {
+    lines.innerHTML = '';
+    $('cart-empty').style.display = 'block';
+    $('checkout-btn').disabled = true;
+  } else {
+    $('cart-empty').style.display = 'none';
+    $('checkout-btn').disabled = false;
+    lines.innerHTML = `
+      <div class="line">
+        <div class="thumb">Pp</div>
+        <div class="info"><b>Botanical Mist</b><small>${t('shop.size')} · ฿${PRICE}</small></div>
+        <div class="qty">
+          <button id="ln-minus">−</button><span>${cart}</span><button id="ln-plus">+</button>
+        </div>
+      </div>`;
+    $('ln-minus').onclick = ()=>{ cart = Math.max(0, cart-1); saveCart(); renderCart(); };
+    $('ln-plus').onclick  = ()=>{ cart++; saveCart(); renderCart(); };
+  }
+  $('cart-total').textContent = '฿' + (cart * PRICE).toLocaleString();
+}
+function openDrawer(){ drawer.classList.add('show'); overlay.classList.add('show'); }
+function closeAll(){ drawer.classList.remove('show'); modal.classList.remove('show'); overlay.classList.remove('show'); }
+
+$('qty-minus').onclick = ()=>{ qty = Math.max(1, qty-1); $('qty-val').textContent = qty; };
+$('qty-plus').onclick  = ()=>{ qty++; $('qty-val').textContent = qty; };
+$('add-cart').onclick  = ()=>{ cart += qty; saveCart(); renderCart(); openDrawer(); };
+$('buy-now').onclick   = ()=>{ cart = Math.max(cart, qty); saveCart(); renderCart(); openCheckout(); };
+$('cart-btn').onclick  = openDrawer;
+$('drawer-close').onclick = closeAll;
+$('modal-close').onclick  = closeAll;
+overlay.onclick = closeAll;
+
+function openCheckout(){
+  drawer.classList.remove('show');
+  overlay.classList.add('show');
+  modal.classList.add('show');
+  $('co-items').textContent = t('co.items')(cart);
+  $('co-total').textContent = '฿' + (cart * PRICE).toLocaleString();
+  const hasPay = !!PAYMENT_LINK;
+  $('pay-btn').disabled = !hasPay;
+  $('pay-notice').style.display = hasPay ? 'none' : 'block';
+  $('line-btn').style.display = LINE_OA_ID ? 'block' : 'none';
+}
+$('checkout-btn').onclick = openCheckout;
+
+$('pay-btn').onclick = ()=>{
+  if (!PAYMENT_LINK) return;
+  window.location.href = PAYMENT_LINK;
+};
+$('line-btn').onclick = ()=>{
+  const name = $('co-name').value.trim(), phone = $('co-phone').value.trim(), addr = $('co-addr').value.trim();
+  if (!name || !phone) { alert(t('co.fill')); return; }
+  const msg = t('co.lineMsg')(cart, (cart*PRICE).toLocaleString(), name, phone, addr || '-');
+  window.open(`https://line.me/R/oaMessage/${encodeURIComponent(LINE_OA_ID)}/?${encodeURIComponent(msg)}`, '_blank');
+};
+renderCart();
+applyLang();
+
+/* ============================================================
+   Reveal + chapter rail
+   ============================================================ */
+const io = new IntersectionObserver(es=>es.forEach(e=>{
+  if (e.isIntersecting) e.target.classList.add('in');
+}), {threshold:.3});
+document.querySelectorAll('.reveal').forEach(c=>io.observe(c));
+
+const railLinks = [...document.querySelectorAll('#rail a')];
+const sections = [...document.querySelectorAll('main section')];
+const railIO = new IntersectionObserver(es=>es.forEach(e=>{
+  if (!e.isIntersecting) return;
+  const i = sections.indexOf(e.target);
+  railLinks.forEach((a,j)=>a.classList.toggle('on', i === j));
+}), {threshold:.55});
+sections.forEach(s=>railIO.observe(s));
+
+/* ============================================================
+   3D SCENE
+   ============================================================ */
+const isMobile = matchMedia('(max-width:768px)').matches;
+const canvas = $('scene');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x060f0a);
+scene.fog = new THREE.Fog(0x060f0a, 5, 16);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, .1, 60);
+camera.position.set(0, 1.5, 4.8);
+
+/* lights — warm key like late-afternoon light through trees, green rim */
+scene.add(new THREE.HemisphereLight(0x9fc9ae, 0x06110a, .5));
+const key = new THREE.DirectionalLight(0xffd9a0, 1.7); key.position.set(4, 7, 3); scene.add(key);
+const rim = new THREE.PointLight(0x7ec89a, 9, 12); rim.position.set(-3.2, 2.4, -2.2); scene.add(rim);
+const glow = new THREE.PointLight(0xc9a86a, 4, 7); glow.position.set(0, 3.4, 1.4); scene.add(glow);
+
+/* light shaft above the bottle */
+const beam = new THREE.Mesh(
+  new THREE.ConeGeometry(1.7, 7, 32, 1, true),
+  new THREE.MeshBasicMaterial({
+    color:0xd9bb82, transparent:true, opacity:.05,
+    blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide
+  })
+);
+beam.position.y = 3.5;
+scene.add(beam);
+
+/* ground */
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(30, 48),
+  new THREE.MeshStandardMaterial({color:0x07130c, roughness:1})
+);
+ground.rotation.x = -Math.PI/2;
+scene.add(ground);
+
+/* soft radial texture (fake shadow + particle sprite) */
+function radialTex(inner, outer){
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(64,64,0,64,64,64);
+  grad.addColorStop(0, inner); grad.addColorStop(1, outer);
+  g.fillStyle = grad; g.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+const shadowTex = radialTex('rgba(0,0,0,.6)','rgba(0,0,0,0)');
+const softTex   = radialTex('rgba(255,255,255,1)','rgba(255,255,255,0)');
+
+const shadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(3, 3),
+  new THREE.MeshBasicMaterial({map:shadowTex, transparent:true, opacity:.55, depthWrite:false})
+);
+shadow.rotation.x = -Math.PI/2; shadow.position.y = .01;
+scene.add(shadow);
+
+/* ---------- bottle ---------- */
+const bottle = new THREE.Group();
+
+const glassMat = new THREE.MeshPhysicalMaterial({
+  color:0xa8d4b8, transmission:.88, roughness:.1, thickness:.6,
+  transparent:true, opacity:.96, envMapIntensity:1.1
+});
+const body = new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,1.5,48), glassMat);
+body.position.y = .75; bottle.add(body);
+
+const liquid = new THREE.Mesh(
+  new THREE.CylinderGeometry(.44,.44,1.2,48),
+  new THREE.MeshStandardMaterial({color:0x2f7e50, roughness:.35, transparent:true, opacity:.92})
+);
+liquid.position.y = .62; bottle.add(liquid);
+
+/* label — cream paper, serif wordmark; redrawn once webfonts load */
+const lc = document.createElement('canvas'); lc.width = 1024; lc.height = 512;
+const labelTex = new THREE.CanvasTexture(lc);
+labelTex.colorSpace = THREE.SRGBColorSpace;
+function drawLabel(){
+  const g = lc.getContext('2d');
+  g.fillStyle = '#efe9d8'; g.fillRect(0,0,1024,512);
+  g.fillStyle = '#123a26'; g.textAlign = 'center';
+  g.strokeStyle = '#b39457'; g.lineWidth = 3;
+  for (const off of [0, 512]) {
+    g.strokeRect(off+96, 60, 320, 392);
+    g.font = '500 58px "Cormorant Garamond", Georgia, serif';
+    g.fillText('PLANTY', off+256, 210);
+    g.fillText('PLANT',  off+256, 268);
+    g.font = 'italic 400 26px "Cormorant Garamond", Georgia, serif';
+    g.fillText('Botanical Mist', off+256, 330);
+    g.font = '300 20px Prompt, sans-serif';
+    g.fillText('2 5 0  m l', off+256, 396);
+    g.beginPath(); g.moveTo(off+186, 128); g.quadraticCurveTo(off+256, 92, off+326, 128); g.stroke();
+  }
+  labelTex.needsUpdate = true;
+}
+drawLabel();
+document.fonts.ready.then(drawLabel);
+const label = new THREE.Mesh(
+  new THREE.CylinderGeometry(.535,.535,.72,48,1,true),
+  new THREE.MeshStandardMaterial({map:labelTex, roughness:.65})
+);
+label.position.y = .72; bottle.add(label);
+
+const shoulder = new THREE.Mesh(new THREE.CylinderGeometry(.18,.52,.26,48), glassMat);
+shoulder.position.y = 1.63; bottle.add(shoulder);
+
+const metalMat = new THREE.MeshStandardMaterial({color:0xc9a86a, roughness:.3, metalness:.8});
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.22,32), metalMat);
+neck.position.y = 1.86; bottle.add(neck);
+const cap = new THREE.Mesh(new THREE.CylinderGeometry(.13,.14,.2,32), metalMat);
+cap.position.y = 2.06; bottle.add(cap);
+const nozzleTip = new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.12,16), metalMat);
+nozzleTip.rotation.x = Math.PI/2;
+nozzleTip.position.set(0, 2.08, .16);
+bottle.add(nozzleTip);
+
+scene.add(bottle);
+
+/* ---------- plants ---------- */
+function leafGeo(){
+  const s = new THREE.Shape();
+  s.moveTo(0,0);
+  s.bezierCurveTo(.28,.12,.32,.55,0,.95);
+  s.bezierCurveTo(-.32,.55,-.28,.12,0,0);
+  return new THREE.ShapeGeometry(s, 8);
+}
+const LEAF = leafGeo();
+const leafMats = [0x2a7a4c, 0x35935e, 0x1c5c39, 0x459e6b].map(c =>
+  new THREE.MeshStandardMaterial({color:c, roughness:.75, side:THREE.DoubleSide})
+);
+function rnd(a,b){ return a + Math.random()*(b-a); }
+
+function plantCluster(){
+  const g = new THREE.Group();
+  const n = 5 + Math.floor(Math.random()*4);
+  for (let i=0;i<n;i++){
+    const stemH = rnd(.3, 1.4);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(.015,.025,stemH,6), leafMats[2]);
+    stem.position.y = stemH/2;
+    const leaf = new THREE.Mesh(LEAF, leafMats[Math.floor(Math.random()*leafMats.length)]);
+    leaf.scale.setScalar(rnd(.6, 1.6));
+    leaf.position.y = stemH;
+    leaf.rotation.set(rnd(-.5,.2), 0, rnd(-.25,.25));
+    const arm = new THREE.Group();
+    arm.add(stem); arm.add(leaf);
+    arm.rotation.y = (i/n)*Math.PI*2 + rnd(-.4,.4);
+    arm.rotation.z = rnd(-.18,.18);
+    g.add(arm);
+  }
+  return g;
+}
+const clusterCount = isMobile ? 9 : 14;
+for (let i=0;i<clusterCount;i++){
+  const c = plantCluster();
+  const a = (i/clusterCount)*Math.PI*2 + rnd(-.3,.3);
+  const r = rnd(2.1, 6.5);
+  c.position.set(Math.cos(a)*r, 0, Math.sin(a)*r);
+  c.scale.setScalar(rnd(.8, 2.1));
+  scene.add(c);
+}
+
+/* ---------- ambient mist + drifting spores ---------- */
+function makePoints(count, size, color, opacity){
+  const pos = new Float32Array(count*3);
+  for (let i=0;i<count;i++){
+    pos[i*3]   = rnd(-7,7);
+    pos[i*3+1] = rnd(0,4.5);
+    pos[i*3+2] = rnd(-7,7);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  const mat = new THREE.PointsMaterial({
+    size, map:softTex, color, transparent:true, opacity,
+    depthWrite:false, blending:THREE.AdditiveBlending
+  });
+  return new THREE.Points(geo, mat);
+}
+const mist   = makePoints(isMobile?160:300, .55, 0xcfe8d5, .08);
+const spores = makePoints(isMobile?50:90,  .06, 0xf0e2bd, .7);
+scene.add(mist, spores);
+
+/* ---------- spray bursts (chapter 03) ---------- */
+const SPRAY_N = 150;
+const sprayPos = new Float32Array(SPRAY_N*3).fill(-999);
+const sprayVel = new Float32Array(SPRAY_N*3);
+const sprayLife = new Float32Array(SPRAY_N).fill(0);
+const sprayGeo = new THREE.BufferGeometry();
+sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPos,3));
+const spray = new THREE.Points(sprayGeo, new THREE.PointsMaterial({
+  size:.13, map:softTex, color:0xeafff2, transparent:true, opacity:.5,
+  depthWrite:false, blending:THREE.AdditiveBlending
+}));
+scene.add(spray);
+let sprayCursor = 0;
+const tipWorld = new THREE.Vector3();
+function burst(){
+  nozzleTip.getWorldPosition(tipWorld);
+  const dir = new THREE.Vector3(0,0,1).applyQuaternion(bottle.quaternion);
+  for (let k=0;k<45;k++){
+    const i = sprayCursor = (sprayCursor+1) % SPRAY_N;
+    sprayPos[i*3]   = tipWorld.x;
+    sprayPos[i*3+1] = tipWorld.y;
+    sprayPos[i*3+2] = tipWorld.z;
+    sprayVel[i*3]   = dir.x*rnd(1.5,2.6) + rnd(-.5,.5);
+    sprayVel[i*3+1] = dir.y*rnd(1.5,2.6) + rnd(-.25,.45);
+    sprayVel[i*3+2] = dir.z*rnd(1.5,2.6) + rnd(-.5,.5);
+    sprayLife[i] = rnd(.7, 1.2);
+  }
+}
+
+/* ---------- scroll-driven cinematic camera ---------- */
+const KEYS = [
+  {pos:[0,   1.5, 4.8], look:[0,   1.0, 0]},   // 00 prologue
+  {pos:[3.9,  .8, 2.5], look:[-.6,  .9, 0]},   // 01 origin — low glide through the plants
+  {pos:[-3.6, 2.5, 3.4], look:[0,  1.0, 0]},   // 02 craft — high, contemplative
+  {pos:[1.5, 1.9, 1.9], look:[0,  1.75, 0]},   // 03 ritual — nozzle close-up
+  {pos:[0,   2.3, 5.4], look:[0,  1.05, 0]},   // 04 collection — slow pull back
+];
+const NSEG = KEYS.length - 1;
+const ease = (x)=>x*x*(3-2*x);
+const v = {
+  pa:new THREE.Vector3(), pb:new THREE.Vector3(),
+  la:new THREE.Vector3(), lb:new THREE.Vector3(),
+  pT:new THREE.Vector3(), lT:new THREE.Vector3(),
+  lCur:new THREE.Vector3(0,1,0),
+};
+let progress = 0;
+function scrollProgress(){
+  const max = document.documentElement.scrollHeight - innerHeight;
+  return max > 0 ? (scrollY / max) * NSEG : 0;
+}
+
+/* drag to turn the bottle */
+let dragRot = 0, dragging = false, lastX = 0;
+const INTERACTIVE = 'button,a,input,textarea,header,aside,.modal-box,.block,#rail';
+addEventListener('pointerdown', e=>{
+  if (e.target.closest(INTERACTIVE)) return;
+  dragging = true; lastX = e.clientX;
+});
+addEventListener('pointermove', e=>{
+  if (!dragging) return;
+  dragRot += (e.clientX - lastX) * .006;
+  lastX = e.clientX;
+});
+addEventListener('pointerup', ()=>dragging = false);
+
+/* ---------- render loop ---------- */
+const clock = new THREE.Clock();
+let sprayTimer = 0, loaded = false;
+
+function tick(){
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), .05);
+  const et = clock.elapsedTime;
+
+  /* camera — slow, weighted */
+  progress = scrollProgress();
+  const seg = Math.min(NSEG-1, Math.floor(progress));
+  const tt  = ease(Math.min(1, Math.max(0, progress - seg)));
+  v.pa.fromArray(KEYS[seg].pos);  v.pb.fromArray(KEYS[seg+1].pos);
+  v.la.fromArray(KEYS[seg].look); v.lb.fromArray(KEYS[seg+1].look);
+  v.pT.lerpVectors(v.pa, v.pb, tt);
+  v.lT.lerpVectors(v.la, v.lb, tt);
+  /* gentle idle drift, like a handheld rig */
+  v.pT.x += Math.sin(et*.3)*.06;
+  v.pT.y += Math.sin(et*.23)*.04;
+  const k = 1 - Math.pow(.004, dt);
+  camera.position.lerp(v.pT, k);
+  v.lCur.lerp(v.lT, k);
+  camera.lookAt(v.lCur);
+
+  /* bottle: very slow turn + breathing float */
+  bottle.rotation.y += (dragRot + et*.12 - bottle.rotation.y) * .05;
+  bottle.position.y = Math.sin(et*.9) * .035;
+  beam.rotation.y = et * .05;
+
+  /* mist drift */
+  const mp = mist.geometry.attributes.position;
+  for (let i=0;i<mp.count;i++){
+    let y = mp.getY(i) + dt*.09;
+    if (y > 4.5) y = 0;
+    mp.setY(i, y);
+  }
+  mp.needsUpdate = true;
+  spores.rotation.y = et * .018;
+
+  /* spray bursts during the ritual chapter */
+  if (progress > 2.5 && progress < 3.6) {
+    sprayTimer -= dt;
+    if (sprayTimer <= 0) { burst(); sprayTimer = 1.6; }
+  }
+  for (let i=0;i<SPRAY_N;i++){
+    if (sprayLife[i] <= 0) continue;
+    sprayLife[i] -= dt;
+    if (sprayLife[i] <= 0) { sprayPos[i*3+1] = -999; continue; }
+    sprayPos[i*3]   += sprayVel[i*3]*dt;
+    sprayPos[i*3+1] += sprayVel[i*3+1]*dt;
+    sprayPos[i*3+2] += sprayVel[i*3+2]*dt;
+    sprayVel[i*3]   *= .96; sprayVel[i*3+1] *= .96; sprayVel[i*3+2] *= .96;
+  }
+  sprayGeo.attributes.position.needsUpdate = true;
+
+  renderer.render(scene, camera);
+  if (!loaded) { loaded = true; setTimeout(()=>$('loader').classList.add('done'), 400); }
+}
+tick();
+
+addEventListener('resize', ()=>{
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
