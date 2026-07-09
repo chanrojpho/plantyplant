@@ -681,7 +681,7 @@ const glossBlack = new THREE.MeshPhysicalMaterial({
 });
 const hoodBlack = new THREE.MeshPhysicalMaterial({
   color:0x0d0d10, roughness:.26, clearcoat:.8, clearcoatRoughness:.22,
-  envMapIntensity:1.4
+  envMapIntensity:1.4, side:THREE.DoubleSide
 });
 const darkTrim = new THREE.MeshStandardMaterial({color:0x1b1b1f, roughness:.5});
 
@@ -690,58 +690,69 @@ function lathe(pts, mat, segs=64){
     new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])), segs), mat);
 }
 
-/* body — straight cylinder sweeping into a curved shoulder */
+/* body — straight wall, tight shoulder into the seam (flairosol 300ml) */
 const body = lathe([
-  [0,0],[.30,0],[.372,.02],[.38,.09],[.38,1.12],
-  [.374,1.22],[.35,1.33],[.305,1.43],[.262,1.49],[.246,1.52]
+  [0,0],[.33,0],[.358,.02],[.365,.07],[.365,1.24],
+  [.358,1.32],[.335,1.40],[.30,1.44],[.275,1.46]
 ], glossBlack);
 bottle.add(body);
 
 /* seam ring where the sprayer head clips onto the body */
-const seam = new THREE.Mesh(new THREE.CylinderGeometry(.252,.252,.055,48), darkTrim);
-seam.position.y = 1.535; bottle.add(seam);
+const seam = new THREE.Mesh(new THREE.CylinderGeometry(.278,.278,.05,48), darkTrim);
+seam.position.y = 1.475; bottle.add(seam);
 
-/* hood — tall curved cap sweeping up over the trigger */
-const hood = lathe([
-  [.245,0],[.258,.10],[.262,.24],[.252,.38],[.225,.52],
-  [.185,.65],[.135,.76],[.08,.84],[0,.88]
-], hoodBlack);
-hood.position.y = 1.56; bottle.add(hood);
+/* hood — tall tapering sail, open at the front where the mechanism sits */
+const HOOD_GAP = .45;   /* half-angle of the open front slot */
+const hood = new THREE.Mesh(
+  new THREE.LatheGeometry(
+    [[.272,0],[.278,.08],[.27,.20],[.25,.36],[.225,.50],
+     [.195,.62],[.16,.72],[.12,.81],[.075,.88],[0,.92]]
+      .map(p=>new THREE.Vector2(p[0],p[1])),
+    64, HOOD_GAP, Math.PI*2 - HOOD_GAP*2),
+  hoodBlack);
+hood.position.y = 1.50; bottle.add(hood);
 
-/* beak — forward peak of the hood, houses the nozzle */
-const beak = new THREE.Mesh(new THREE.SphereGeometry(.16, 32, 24), hoodBlack);
-beak.scale.set(.72, 1.1, 1.5);
-beak.position.set(0, 2.26, .10);
-beak.rotation.x = -.35;
+/* mechanism core — matte internals filling the slot, behind the pump window */
+const core = new THREE.Mesh(
+  new THREE.CylinderGeometry(.14,.17,.72,24),
+  new THREE.MeshStandardMaterial({color:0x141417, roughness:.85})
+);
+core.position.y = 1.86; bottle.add(core);
+
+/* beak — the crown itself curves forward over the trigger; nozzle at its tip */
+const beak = new THREE.Mesh(new THREE.SphereGeometry(.15, 32, 24), hoodBlack);
+beak.scale.set(.65, .9, 1.7);
+beak.position.set(0, 2.38, .16);
+beak.rotation.x = -.45;
 bottle.add(beak);
 
-const nozzleTip = new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,.1,20), darkTrim);
-nozzleTip.rotation.x = Math.PI/2 - .12;
-nozzleTip.position.set(0, 2.29, .3);
+const nozzleTip = new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.09,20), darkTrim);
+nozzleTip.rotation.x = Math.PI/2;
+nozzleTip.position.set(0, 2.38, .42);
 bottle.add(nozzleTip);
 
-/* pump window — translucent mechanism visible under the hood */
+/* pump window — translucent mechanism showing through the hood slot */
 const pumpWin = new THREE.Mesh(
-  new THREE.BoxGeometry(.11,.26,.11),
+  new THREE.BoxGeometry(.13,.32,.10),
   new THREE.MeshPhysicalMaterial({
     color:0x8b9298, roughness:.5, transmission:.35, transparent:true, opacity:.85
   })
 );
-pumpWin.position.set(0, 1.97, .12);
-pumpWin.rotation.x = -.3;
+pumpWin.position.set(0, 1.78, .16);
+pumpWin.rotation.x = -.12;
 bottle.add(pumpWin);
 
-/* trigger lever — hangs from a pivot inside the hood, swung forward */
+/* trigger lever — long paddle from under the beak, swept down and forward */
 const trigger = new THREE.Group();
-const lever = new THREE.Mesh(new THREE.BoxGeometry(.15,.55,.09), hoodBlack);
-lever.position.y = -.24;
+const lever = new THREE.Mesh(new THREE.BoxGeometry(.14,.62,.075), darkTrim);
+lever.position.y = -.28;
 trigger.add(lever);
-const leverTip = new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.15,16), hoodBlack);
+const leverTip = new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.14,16), darkTrim);
 leverTip.rotation.z = Math.PI/2;
-leverTip.position.y = -.5;
+leverTip.position.y = -.57;
 trigger.add(leverTip);
-trigger.position.set(0, 2.1, .2);
-trigger.rotation.x = -.68;
+trigger.position.set(0, 2.28, .20);
+trigger.rotation.x = -.58;
 bottle.add(trigger);
 
 /* wordmark — gold print straight on the black body; redrawn once webfonts load */
@@ -770,7 +781,7 @@ function drawLabel(){
 drawLabel();
 document.fonts.ready.then(drawLabel);
 const label = new THREE.Mesh(
-  new THREE.CylinderGeometry(.386,.386,.85,64,1,true),
+  new THREE.CylinderGeometry(.372,.372,.85,64,1,true),
   new THREE.MeshStandardMaterial({
     map:labelTex, transparent:true, depthWrite:false, roughness:.5, metalness:.35
   })
@@ -876,7 +887,7 @@ const KEYS = [
   {pos:[0,   1.5, 4.8], look:[0,   1.0, 0]},   // 00 prologue
   {pos:[3.9,  .8, 2.5], look:[-.6,  .9, 0]},   // 01 origin — low glide through the plants
   {pos:[-3.6, 2.5, 3.4], look:[0,  1.0, 0]},   // 02 craft — high, contemplative
-  {pos:[1.5, 2.0, 1.9], look:[0,  2.0, 0]},   // 03 ritual — nozzle close-up
+  {pos:[1.5, 2.15, 1.9], look:[0,  2.15, 0]},   // 03 ritual — nozzle close-up
   {pos:[0,   2.3, 5.4], look:[0,  1.05, 0]},   // 04 collection — slow pull back
 ];
 const NSEG = KEYS.length - 1;
